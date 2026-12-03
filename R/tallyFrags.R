@@ -1,7 +1,7 @@
 #' tally fragments from a parquet table over bins into a sparse matrix
 #' 
 #' @param parquet     parquet filename holding fragments, or result of a chain
-#' @param bins        a basepair size, BED file, GR, or REMO.hg38 (see Details) 
+#' @param bins        BED or parquet file, GRanges, or "REMO.hg38" (see Details)
 #' @param assayType   if bins is NULL, an assay (coCUTnTag or ATAC) for defaults
 #' @param genome      if bins is NULL, a genome (default hg38) for binning
 #' @param excludeChrs if bins is NULL, stick to standard chroms only? (TRUE) 
@@ -95,8 +95,6 @@ tallyFrags <- function(parquet, bins=NULL, assayType=c("coCUTnTag", "ATAC"), gen
   stopifnot(file.exists(pq_path))
   message("Done.")
 
-  stop("Not finished yet :-(") 
-  
   # start here (hopefully always...)
   newcon <- is.null(con)
   if (newcon) con <- rduckhts_connect(...)
@@ -125,23 +123,32 @@ tallyFrags <- function(parquet, bins=NULL, assayType=c("coCUTnTag", "ATAC"), gen
 
   chroms <- paste0("('", paste(seqlevels(bins), collapse="', '"), "')")
 
-  sql <-with(both_colnames, 
-             paste0("SELECT ",
-                    pqt_name, " AS name, ",
-                    pqt_chrom, " AS chrom, ",
-                    pqt_chromStart, " AS chromStart, ",
-                    pqt_chromEnd, " AS chromEnd, ",
-                    "duckhts_cgranges_count_overlaps('", pq_idx_name, "', 
-                                                     ", idx_chrom, ",
-                                                     ", idx_chromStart, ", 
-                                                     ", idx_chromEnd, ") ",
-                   "AS frags ",
-                   "FROM read_parquet('", parquet, "') ",
-                   "WHERE chrom IN ", chroms,
-                   "GROUP BY (name, chrom, chromStart, chromEnd) ",
-                   "ORDER BY chrom, chromStart, chromEnd, name"))
+  if (both_colnames$idx_chromEnd == "end") {
+    both_colnames$idx_chromEnd <- "\"end\""
+  }
+  if (both_colnames$pqt_chromEnd == "end") {
+    both_colnames$pqt_chromEnd <- "\"end\""
+  }
+
+  sql <- with(both_colnames, 
+              paste0("SELECT ",
+                     pqt_name, " AS name, ",
+                     pqt_chrom, " AS chrom, ",
+                     pqt_chromStart, " AS chromStart, ",
+                     pqt_chromEnd, " AS chromEnd, ",
+                     " duckhts_cgranges_count_overlaps('", pq_idx_name, "', ",
+                                                           idx_chrom, ", ", 
+                                                           idx_chromStart, ", ",
+                                                           idx_chromEnd, ") ",  
+                    " AS frags ",
+                    " FROM read_parquet('", parquet, "') ",
+                    " WHERE chrom IN ", chroms,
+                    " GROUP BY (name, chrom, chromStart, chromEnd) ",
+                    " ORDER BY chrom, chromStart, chromEnd, name"))
   res <- dbGetQuery(con, sql)
 
+  browser() 
+  
 
   # need to scope the matrix in terms of columns (cells) and rows (regions)
   # this should probably be farmed out to a separate table for handling 

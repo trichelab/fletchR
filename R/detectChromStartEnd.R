@@ -1,4 +1,4 @@
-#' detect columns in a parquet file corresponding to chrom, start, end[, name]
+#' detect columns in a parquet file corresponding to chrom, start, end
 #' 
 #' @param parquet     parquet filename
 #'

@@ -20,16 +20,17 @@
 #'   use when constructing the neighbor graph. If \code{NULL}, all
 #'   dimensions are used.
 #'
-#' @import Seurat
 #' @return A named character vector containing cluster assignments. Names
 #'   correspond to the row names of \code{mat}, and clusters are labeled
 #'   \code{"Cluster1"}, \code{"Cluster2"}, and so on.
 #'
 #' @export
 clusterSeurat = function(mat,n.start = 10,resolution=2,dims=NULL){
-  
+ 
+
   if(is.null(dims)){dims=seq_len(ncol(mat))}
   
+  requireNamespace("Seurat") 
   seu <- .createSeurat(mat)
   
   seu = Seurat::FindNeighbors(object = seu,reduction="pca",dims = dims)

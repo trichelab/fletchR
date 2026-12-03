@@ -2,7 +2,7 @@
 % Please edit documentation in R/detectChromStartEnd.R
 \name{detectChromStartEnd}
 \alias{detectChromStartEnd}
-\title{detect columns in a parquet file corresponding to chrom, start, end\link{, name}}
+\title{detect columns in a parquet file corresponding to chrom, start, end}
 \usage{
 detectChromStartEnd(parquet)
 }
@@ -14,5 +14,5 @@ detectChromStartEnd(parquet)
 }\if{html}{\out{</div>}}
 }
 \description{
-detect columns in a parquet file corresponding to chrom, start, end\link{, name}
+detect columns in a parquet file corresponding to chrom, start, end
 }
