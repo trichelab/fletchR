@@ -11,8 +11,8 @@ Description: ArchR is great for single-cell chromatin analysis, but its design,
              to handle assays where a single DNA fragment can carry information
              about multiple different assays (proteins, chromatin modifications,
              transcription, DNA methylation, etc.) and jointly model the result.
-Version: 0.51.03.1
-Date: 2026-12-03
+Version: 0.52.10
+Date: 2026-12-10
 Authors@R: c(person("Tim", "Triche, Jr.", 
                     role=c("aut", "cre"), 
                     email="trichelab@gmail.com"),
@@ -36,7 +36,6 @@ Imports:
     GenomicRanges,
     DropletUtils,
     GenomeInfoDb,
-    DuckDBArray,
     nanoparquet,
     Rduckhts,
     Seqinfo,
@@ -52,12 +51,11 @@ Suggests:
     covr,
     ArchR,
     Seurat,
-    mirai,
-    LDAvis,
     promises,
     testthat,
     fastTopics,
     BiocDuckDB,
+    DuckDBArray,
     chromophobe,
     REMO.v1.GRCh38
 Encoding: UTF-8

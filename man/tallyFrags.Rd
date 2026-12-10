@@ -6,14 +6,11 @@
 \usage{
 tallyFrags(
   parquet,
-  bins = NULL,
-  assayType = c("coCUTnTag", "ATAC"),
-  genome = "hg38",
-  excludeChrs = c("chrX", "chrY", "chrM"),
-  excludeList = NULL,
-  binSize = NULL,
+  bins = c("50000.hg38", "5000.hg38", "500.hg38", "REMO.hg38", "file"),
   binFile = NULL,
-  standardChr = TRUE,
+  blacklist = c("encodeV2.hg38", "file"),
+  blFile = NULL,
+  cells = NULL,
   con = NULL,
   ...
 )
@@ -21,54 +18,40 @@ tallyFrags(
 \arguments{
 \item{parquet}{parquet filename holding fragments, or result of a chain}
 
-\item{bins}{BED or parquet file, GRanges, or "REMO.hg38" (see Details)}
+\item{bins}{"50000.hg38", "5000.hg38", "500.hg38", "REMO.hg38" or "file"}
 
-\item{assayType}{if bins is NULL, an assay (coCUTnTag or ATAC) for defaults}
+\item{binFile}{if "file" is selected for bins, this must be a parquet file}
 
-\item{genome}{if bins is NULL, a genome (default hg38) for binning}
+\item{blacklist}{"encodeV2.hg38" or "file" (for now)}
 
-\item{excludeChrs}{if bins is NULL, stick to standard chroms only? (TRUE)}
+\item{blFile}{if "file" is selected for blacklist, this is a parquet file}
 
-\item{excludeList}{if bins is NULL, an excludelist to flag tainted fragments}
-
-\item{binSize}{if bins and binSize are both NULL, default to 500 or 50000}
-
-\item{binFile}{optional filename for the bins parquet (default noted)}
-
-\item{standardChr}{drop nonstandard (ALT) contigs in addition to excludeChrs?}
+\item{cells}{optional vector of cell barcodes to whitelist (see Details)}
 
 \item{con}{optional connection; will create a new one if needed}
 
 \item{...}{optional arguments to rduckhts::connect()}
 }
 \value{
-\if{html}{\out{<div class="sourceCode">}}\preformatted{       a sparse dgCMatrix (or, eventually, a DuckDBArray)
+\if{html}{\out{<div class="sourceCode">}}\preformatted{   a sparse dgCMatrix (or, eventually, a DuckDBArray)
 }\if{html}{\out{</div>}}
 }
 \description{
-tally fragments from a parquet table over bins into a sparse matrix
+refactored per https://github.com/RGenomicsETL/duckhts/issues/357
 }
 \details{
-duckhts supports cgranges indices directly in the database, and
-these indices can be created directly from a BED file, from a table,
-or persistent across a session (so if you're tallying a lot of
-fragment files, it may be best to persist the index and name it).
-The long and the short of present circumstances is that I'm trying
-to figure out the most elegant way to let users specify this while
-still having a non-infuriating default (500b for ATAC, 50kb for
-coCUT&Tag) and also supporting arbitrary genomes and excludelists.
-I also don't know whether a DuckDBArray is going to be a better
-long-term choice for this task, or whether dgCMatrix is enough.
-'genome' can be pretty much anything that is known to
-Seqinfo::registered_UCSC_genomes$genome or
-Seqinfo::registered_NCBI_assemblies$assembly, as that is where the
-chromosome names and lengths will be obtained for binning. Try
-tileGenome(Seqinfo(genome="apiMel1"), tilewidth=500, cut.last=TRUE)
-or tileGenome(Seqinfo(genome="hg38"), tilewidth=5e4, cut.last=TRUE)
-for examples default binning schemes for ATAC and coCUTnTag resp.
-At the moment it seems easiest to use a DuckDBGRanges to set up the
-cgranges index for fragment filtering and counting. Also, the output
-may change to a DuckDBMatrix in the very near future. Last but not
-least, we might switch from zstd compression to snappy compression
-to trade file size for speed. At the moment, we use zstd everywhere.
+duckhts supports cgranges indices directly in the database.
+a single SQL query can tabulate fragments per barcode over bins
+(not necessarily evenly sized bins) or features (e.g. REMO, ibid).
+This function takes a parquet file produced by fragmentsToParquet
+and either a built-in bin scheme (above) or a user provided parquet
+file (usually the output of makeBins()), along with a blacklist
+provided as the 'exclude' argument, then tallies fragments per
+barcode per bin after masking off excluded regions, and returns
+a sparse matrix (or perhaps delayed DuckDBArray) of counts for
+feature selection, embedding, gene score prediction, and so forth.
+If restricting to specific cell barcodes (as for downsampling),
+the vector of barcodes will be turned into a data.frame and
+duckdb_register() will make it available for duckdb to query.
+The bins and blacklist arguments may eventually do this too.
 }
